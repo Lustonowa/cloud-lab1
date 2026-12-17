@@ -74,6 +74,9 @@ def home():
 def health():
     return {"status": "ok"}
 
+@app.get("/version")
+def version():
+    return {"version": "ci-cd-demo-1"}
 
 @app.get("/vacancies")
 def get_vacancies():
