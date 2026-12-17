@@ -356,7 +356,7 @@ resource "azurerm_application_gateway" "main" {
 
   backend_address_pool {
     name  = "container-app-backend"
-    fqdns = [azurerm_container_app.api[0].latest_revision_fqdn]
+    fqdns = [azurerm_container_app.api[0].ingress[0].fqdn]
   }
 
   backend_http_settings {
