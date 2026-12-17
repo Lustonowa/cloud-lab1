@@ -1,0 +1,7 @@
+# Copy this file to terraform.tfvars and replace the subscription ID.
+subscription_id = "YOUR-AZURE-SUBSCRIPTION-ID"
+location        = "polandcentral"
+
+# First apply: create foundation only (VNet, private PostgreSQL, ACR, ACA environment).
+deploy_app      = false
+container_image = ""
