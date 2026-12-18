@@ -12,6 +12,8 @@ from pydantic import BaseModel, Field
 
 from app.cache import TTLCache
 
+from fastapi.openapi.docs import get_swagger_ui_html
+from fastapi.responses import HTMLResponse
 
 DATABASE_URL = os.getenv(
     "DATABASE_URL",
@@ -63,11 +65,41 @@ async def lifespan(app: FastAPI):
 
     yield
 
-
 app = FastAPI(
     title="IT Recruitment API",
-    lifespan=lifespan
+    lifespan=lifespan,
+    docs_url=None,
+    swagger_ui_parameters={
+        "defaultModelsExpandDepth": -1
+    }
 )
+
+@app.get("/docs", include_in_schema=False)
+async def custom_swagger_ui():
+    html = get_swagger_ui_html(
+        openapi_url=app.openapi_url,
+        title=f"{app.title} - Swagger UI"
+    )
+
+    content = html.body.decode("utf-8")
+
+    content = content.replace(
+        "</head>",
+        """
+        <style>
+            .swagger-ui .topbar {
+                display: none !important;
+            }
+
+            .swagger-ui .information-container .link {
+                display: none !important;
+            }
+        </style>
+        </head>
+        """
+    )
+
+    return HTMLResponse(content=content)
 
 @app.middleware("http")
 async def request_metrics_middleware(request: Request, call_next):
