@@ -1,0 +1,42 @@
+﻿{
+  "receiver_url": "http://127.0.0.1:8080/ingest",
+  "api_key": "local-dev-key-change-me",
+  "sensors": [
+    {
+      "sensor_id": "temp-001",
+      "sensor_type": "temperature",
+      "unit": "C",
+      "interval_ms": 100,
+      "min_value": 18.0,
+      "max_value": 30.0,
+      "location": {
+        "lat": 49.8397,
+        "lon": 24.0297
+      }
+    },
+    {
+      "sensor_id": "humidity-001",
+      "sensor_type": "humidity",
+      "unit": "%",
+      "interval_ms": 80,
+      "min_value": 30.0,
+      "max_value": 80.0,
+      "location": {
+        "lat": 49.8397,
+        "lon": 24.0297
+      }
+    },
+    {
+      "sensor_id": "light-001",
+      "sensor_type": "light",
+      "unit": "lux",
+      "interval_ms": 60,
+      "min_value": 100.0,
+      "max_value": 1000.0,
+      "location": {
+        "lat": 49.8397,
+        "lon": 24.0297
+      }
+    }
+  ]
+}

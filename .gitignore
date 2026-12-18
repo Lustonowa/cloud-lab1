@@ -23,7 +23,7 @@ venv/
 .env
 .env.*
 !.env.example
-
+**/local.settings.json
 # Editors and OS
 .vscode/
 .idea/

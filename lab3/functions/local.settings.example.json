@@ -1,0 +1,9 @@
+{
+  "IsEncrypted": false,
+  "Values": {
+    "AzureWebJobsStorage": "UseDevelopmentStorage=true",
+    "FUNCTIONS_WORKER_RUNTIME": "python",
+    "ServiceBusConnection": "<SERVICE_BUS_CONNECTION_STRING>",
+    "SENSOR_API_KEY": "local-dev-key-change-me"
+  }
+}
