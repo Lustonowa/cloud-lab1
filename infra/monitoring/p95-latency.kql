@@ -1,0 +1,5 @@
+ContainerAppHTTPLogs
+| where TimeGenerated > ago(1h)
+| summarize p95_latency_ms = percentile(RequestDuration, 95)
+    by bin(TimeGenerated, 1m)
+| render timechart

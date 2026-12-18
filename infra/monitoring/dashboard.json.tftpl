@@ -1,0 +1,226 @@
+{
+  "lenses": {
+    "0": {
+      "order": 0,
+      "parts": {
+        "0": {
+          "position": {
+            "x": 0,
+            "y": 0,
+            "colSpan": 6,
+            "rowSpan": 4
+          },
+          "metadata": {
+            "inputs": [
+              {
+                "name": "queryInputs",
+                "value": {
+                  "timespan": {
+                    "duration": "PT1H"
+                  },
+                  "id": "${container_app_id}",
+                  "chartType": 0,
+                  "metrics": [
+                    {
+                      "name": "Replica count",
+                      "resourceId": "${container_app_id}"
+                    }
+                  ]
+                }
+              }
+            ],
+            "type": "Extension/Microsoft_Azure_Monitoring/PartType/MetricsChartPart"
+          }
+        },
+        "1": {
+          "position": {
+            "x": 6,
+            "y": 0,
+            "colSpan": 6,
+            "rowSpan": 4
+          },
+          "metadata": {
+            "inputs": [
+              {
+                "name": "queryInputs",
+                "value": {
+                  "timespan": {
+                    "duration": "PT1H"
+                  },
+                  "id": "${container_app_id}",
+                  "chartType": 0,
+                  "metrics": [
+                    {
+                      "name": "CPU Usage",
+                      "resourceId": "${container_app_id}"
+                    }
+                  ]
+                }
+              }
+            ],
+            "type": "Extension/Microsoft_Azure_Monitoring/PartType/MetricsChartPart"
+          }
+        },
+        "2": {
+  "position": {
+    "x": 0,
+    "y": 4,
+    "colSpan": 6,
+    "rowSpan": 4
+  },
+  "metadata": {
+    "inputs": [
+      { "name": "resourceTypeMode", "isOptional": true },
+      { "name": "ComponentId", "isOptional": true },
+      {
+        "name": "Scope",
+        "value": {
+          "resourceIds": ["${log_analytics_workspace_id}"]
+        },
+        "isOptional": true
+      },
+      { "name": "PartId", "value": "requests-per-minute", "isOptional": true },
+      { "name": "Version", "value": "2.0", "isOptional": true },
+      { "name": "TimeRange", "isOptional": true },
+      { "name": "DashboardId", "isOptional": true },
+      {
+        "name": "Query",
+        "value": "ContainerAppHTTPLogs\n| where TimeGenerated > ago(1h)\n| summarize Requests = count() by bin(TimeGenerated, 1m)\n| render timechart",
+        "isOptional": true
+      },
+      { "name": "ControlType", "value": "FrameControlChart", "isOptional": true },
+      { "name": "SpecificChart", "value": "Line", "isOptional": true },
+      { "name": "PartTitle", "value": "Requests per minute", "isOptional": true },
+      { "name": "PartSubTitle", "value": "HTTP requests by minute (last hour)", "isOptional": true },
+      {
+        "name": "Dimensions",
+        "value": {
+          "xAxis": { "name": "TimeGenerated", "type": "datetime" },
+          "yAxis": [{ "name": "Requests", "type": "long" }],
+          "splitBy": [],
+          "aggregation": "Sum"
+        },
+        "isOptional": true
+      },
+      {
+        "name": "LegendOptions",
+        "value": { "isEnabled": false, "position": "Bottom" },
+        "isOptional": true
+      },
+      { "name": "IsQueryContainTimeRange", "value": true, "isOptional": true }
+    ],
+    "type": "Extension/Microsoft_OperationsManagementSuite_Workspace/PartType/LogsDashboardPart",
+                "settings": {}
+          }
+        },
+		  "3": {
+  "position": {
+    "x": 6,
+    "y": 4,
+    "colSpan": 6,
+    "rowSpan": 4
+  },
+  "metadata": {
+    "inputs": [
+      { "name": "resourceTypeMode", "isOptional": true },
+      { "name": "ComponentId", "isOptional": true },
+      {
+        "name": "Scope",
+        "value": {
+          "resourceIds": ["${log_analytics_workspace_id}"]
+        },
+        "isOptional": true
+      },
+      { "name": "PartId", "value": "p95-latency", "isOptional": true },
+      { "name": "Version", "value": "2.0", "isOptional": true },
+      { "name": "TimeRange", "isOptional": true },
+      { "name": "DashboardId", "isOptional": true },
+      {
+        "name": "Query",
+        "value": "ContainerAppHTTPLogs\n| where TimeGenerated > ago(1h)\n| summarize p95_latency_ms = percentile(RequestDuration, 95) by bin(TimeGenerated, 1m)\n| render timechart",
+        "isOptional": true
+      },
+      { "name": "ControlType", "value": "FrameControlChart", "isOptional": true },
+      { "name": "SpecificChart", "value": "Line", "isOptional": true },
+      { "name": "PartTitle", "value": "p95 Latency", "isOptional": true },
+      { "name": "PartSubTitle", "value": "95th percentile response time (ms)", "isOptional": true },
+      {
+        "name": "Dimensions",
+        "value": {
+          "xAxis": { "name": "TimeGenerated", "type": "datetime" },
+          "yAxis": [{ "name": "p95_latency_ms", "type": "real" }],
+          "splitBy": [],
+          "aggregation": "Average"
+        },
+        "isOptional": true
+      },
+      {
+        "name": "LegendOptions",
+        "value": { "isEnabled": false, "position": "Bottom" },
+        "isOptional": true
+      },
+      { "name": "IsQueryContainTimeRange", "value": true, "isOptional": true }
+    ],
+    "type": "Extension/Microsoft_OperationsManagementSuite_Workspace/PartType/LogsDashboardPart",
+    "settings": {}
+  }
+},
+"4": {
+  "position": {
+    "x": 0,
+    "y": 8,
+    "colSpan": 6,
+    "rowSpan": 4
+  },
+  "metadata": {
+    "inputs": [
+      { "name": "resourceTypeMode", "isOptional": true },
+      { "name": "ComponentId", "isOptional": true },
+      {
+        "name": "Scope",
+        "value": {
+          "resourceIds": ["${log_analytics_workspace_id}"]
+        },
+        "isOptional": true
+      },
+      { "name": "PartId", "value": "http-5xx-errors", "isOptional": true },
+      { "name": "Version", "value": "2.0", "isOptional": true },
+      { "name": "TimeRange", "isOptional": true },
+      { "name": "DashboardId", "isOptional": true },
+      {
+        "name": "Query",
+        "value": "ContainerAppHTTPLogs\n| where TimeGenerated > ago(1h)\n| where StatusCode between (500 .. 599)\n| summarize Errors = count() by bin(TimeGenerated, 1m)\n| render timechart",
+        "isOptional": true
+      },
+      { "name": "ControlType", "value": "FrameControlChart", "isOptional": true },
+      { "name": "SpecificChart", "value": "Line", "isOptional": true },
+      { "name": "PartTitle", "value": "HTTP 5xx Errors", "isOptional": true },
+      { "name": "PartSubTitle", "value": "Server errors per minute (last hour)", "isOptional": true },
+      {
+        "name": "Dimensions",
+        "value": {
+          "xAxis": { "name": "TimeGenerated", "type": "datetime" },
+          "yAxis": [{ "name": "Errors", "type": "long" }],
+          "splitBy": [],
+          "aggregation": "Sum"
+        },
+        "isOptional": true
+      },
+      {
+        "name": "LegendOptions",
+        "value": { "isEnabled": false, "position": "Bottom" },
+        "isOptional": true
+      },
+      { "name": "IsQueryContainTimeRange", "value": true, "isOptional": true }
+    ],
+    "type": "Extension/Microsoft_OperationsManagementSuite_Workspace/PartType/LogsDashboardPart",
+    "settings": {}
+  }
+}
+      }
+    }
+  },
+  "metadata": {
+    "model": {}
+  }
+}

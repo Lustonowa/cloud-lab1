@@ -1,0 +1,4 @@
+ContainerAppHTTPLogs
+| where TimeGenerated > ago(1h)
+| summarize Requests = count() by bin(TimeGenerated, 1m)
+| render timechart

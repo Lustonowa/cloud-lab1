@@ -1,0 +1,5 @@
+ContainerAppHTTPLogs
+| where TimeGenerated > ago(1h)
+| where StatusCode between (500 .. 599)
+| summarize Errors = count() by bin(TimeGenerated, 1m)
+| render timechart

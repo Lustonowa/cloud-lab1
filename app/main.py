@@ -1,18 +1,27 @@
 
 import os
 import time
+import json
+from fastapi import Request
 from contextlib import asynccontextmanager
 
 import psycopg
 from psycopg.rows import dict_row
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
+
+from app.cache import TTLCache
 
 
 DATABASE_URL = os.getenv(
     "DATABASE_URL",
     "postgresql://appuser:apppassword@db:5432/recruitment"
 )
+
+CACHE_ENABLED = os.getenv("CACHE_ENABLED", "true").lower() == "true"
+CACHE_TTL_SECONDS = int(os.getenv("CACHE_TTL_SECONDS", "45"))
+
+cache = TTLCache(ttl_seconds=CACHE_TTL_SECONDS)
 
 
 @asynccontextmanager
@@ -60,6 +69,32 @@ app = FastAPI(
     lifespan=lifespan
 )
 
+@app.middleware("http")
+async def request_metrics_middleware(request: Request, call_next):
+    start_time = time.perf_counter()
+    status_code = 500
+
+    try:
+        response = await call_next(request)
+        status_code = response.status_code
+        return response
+
+    finally:
+        duration_ms = round(
+            (time.perf_counter() - start_time) * 1000,
+            2
+        )
+
+        route = request.scope.get("route")
+        path = getattr(route, "path", request.url.path)
+
+        print(json.dumps({
+            "event": "http_request",
+            "method": request.method,
+            "path": path,
+            "status_code": status_code,
+            "duration_ms": duration_ms
+        }), flush=True)
 
 class VacancyCreate(BaseModel):
     title: str = Field(min_length=1, max_length=200)
@@ -74,18 +109,58 @@ def home():
 def health():
     return {"status": "ok"}
 
+
 @app.get("/version")
 def version():
-    return {"version": "ci-cd-demo-1"}
+    return {"version": "lab2-cache-1"}
+
 
 @app.get("/vacancies")
 def get_vacancies():
+    cache_key = "vacancies:list"
+
+    if CACHE_ENABLED:
+        cached_vacancies = cache.get(cache_key)
+        if cached_vacancies is not None:
+            return {"vacancies": cached_vacancies}
+
     with psycopg.connect(DATABASE_URL, row_factory=dict_row) as conn:
-        vacancies = conn.execute(
+        rows = conn.execute(
             "SELECT id, title FROM vacancies ORDER BY id"
         ).fetchall()
 
+    vacancies = [dict(row) for row in rows]
+
+    if CACHE_ENABLED:
+        cache.set(cache_key, vacancies)
+
     return {"vacancies": vacancies}
+
+
+@app.get("/vacancies/{vacancy_id}")
+def get_vacancy(vacancy_id: int):
+    cache_key = f"vacancy:{vacancy_id}"
+
+    if CACHE_ENABLED:
+        cached_vacancy = cache.get(cache_key)
+        if cached_vacancy is not None:
+            return cached_vacancy
+
+    with psycopg.connect(DATABASE_URL, row_factory=dict_row) as conn:
+        vacancy = conn.execute(
+            "SELECT id, title FROM vacancies WHERE id = %s",
+            (vacancy_id,)
+        ).fetchone()
+
+    if vacancy is None:
+        raise HTTPException(status_code=404, detail="Vacancy not found")
+
+    result = dict(vacancy)
+
+    if CACHE_ENABLED:
+        cache.set(cache_key, result)
+
+    return result
 
 
 @app.post("/vacancies", status_code=201)
@@ -100,4 +175,14 @@ def create_vacancy(vacancy: VacancyCreate):
             (vacancy.title,)
         ).fetchone()
 
-    return new_vacancy
+    cache.invalidate()
+
+    return dict(new_vacancy)
+
+
+@app.get("/cache/stats")
+def cache_stats():
+    return {
+        "enabled": CACHE_ENABLED,
+        **cache.stats()
+    }

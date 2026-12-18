@@ -31,3 +31,8 @@ variable "container_image" {
     error_message = "Set container_image to the full ACR image reference when deploy_app is true."
   }
 }
+
+variable "alert_email" {
+  description = "Email address for Azure Monitor alerts."
+  type        = string
+}

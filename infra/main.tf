@@ -201,13 +201,34 @@ resource "azurerm_container_app_environment" "main" {
   name                           = "cae-${local.project}-${random_string.suffix.result}"
   location                       = azurerm_resource_group.main.location
   resource_group_name            = azurerm_resource_group.main.name
-  log_analytics_workspace_id     = azurerm_log_analytics_workspace.main.id
-  logs_destination               = "log-analytics"
+  logs_destination               = "azure-monitor"
   infrastructure_subnet_id       = azurerm_subnet.container_apps.id
   internal_load_balancer_enabled = true
   tags                           = local.common_tags
 }
 
+resource "azurerm_monitor_diagnostic_setting" "container_app_metrics" {
+  count = var.deploy_app ? 1 : 0
+
+  name                       = "diag-metrics-${local.project}-${random_string.suffix.result}"
+  target_resource_id         = azurerm_container_app.api[0].id
+  log_analytics_workspace_id = azurerm_log_analytics_workspace.main.id
+
+  enabled_metric {
+    category = "AllMetrics"
+  }
+}
+
+resource "azurerm_monitor_diagnostic_setting" "container_apps" {
+  name                           = "diag-${local.project}-${random_string.suffix.result}"
+  target_resource_id             = azurerm_container_app_environment.main.id
+  log_analytics_workspace_id     = azurerm_log_analytics_workspace.main.id
+  log_analytics_destination_type = "Dedicated"
+
+  enabled_log {
+    category_group = "allLogs"
+  }
+}
 resource "azurerm_user_assigned_identity" "acr_pull" {
   name                = "id-acr-pull-${random_string.suffix.result}"
   location            = azurerm_resource_group.main.location
@@ -285,9 +306,22 @@ resource "azurerm_container_app" "api" {
     }
   }
 
+
   template {
-    min_replicas = 0
-    max_replicas = 1
+    min_replicas                = 1
+    max_replicas                = 4
+    cooldown_period_in_seconds  = 300
+    polling_interval_in_seconds = 30
+
+    custom_scale_rule {
+      name             = "cpu-utilization"
+      custom_rule_type = "cpu"
+
+      metadata = {
+        type  = "Utilization"
+        value = "60"
+      }
+    }
 
     container {
       name   = "api"
@@ -428,4 +462,77 @@ resource "azurerm_private_dns_a_record" "container_apps_apex" {
   resource_group_name = azurerm_resource_group.main.name
   ttl                 = 300
   records             = [azurerm_container_app_environment.main.static_ip_address]
+}
+
+resource "azurerm_portal_dashboard" "monitoring" {
+  count = var.deploy_app ? 1 : 0
+
+  name                = "dash-${local.project}-${random_string.suffix.result}"
+  resource_group_name = azurerm_resource_group.main.name
+  location            = azurerm_resource_group.main.location
+
+  dashboard_properties = templatefile(
+    "${path.module}/monitoring/dashboard.json.tftpl",
+    {
+      container_app_id           = try(azurerm_container_app.api[0].id, "")
+      log_analytics_workspace_id = azurerm_log_analytics_workspace.main.id
+		replicas_query = file("${path.module}/monitoring/replicas.kql")
+    }
+  )
+
+  tags = merge(local.common_tags, {
+    "hidden-title" = "IT Recruitment API Monitoring"
+  })
+}
+
+resource "azurerm_monitor_action_group" "api_alerts" {
+  count = var.deploy_app ? 1 : 0
+
+  name                = "ag-${local.project}-${random_string.suffix.result}"
+  resource_group_name = azurerm_resource_group.main.name
+  short_name          = "itrecalerts"
+  enabled             = true
+
+  email_receiver {
+    name                    = "primary-email"
+    email_address           = var.alert_email
+    use_common_alert_schema = true
+  }
+
+  tags = local.common_tags
+}
+
+resource "azurerm_monitor_metric_alert" "high_cpu" {
+  count = var.deploy_app ? 1 : 0
+
+  name                = "high-cpu-${local.project}-${random_string.suffix.result}"
+  resource_group_name = azurerm_resource_group.main.name
+  scopes              = [azurerm_container_app.api[0].id]
+
+  description   = "Container App CPU usage is above 80% of allocated CPU."
+  severity      = 2
+  frequency     = "PT1M"
+  window_size   = "PT5M"
+  auto_mitigate = true
+  enabled       = true
+
+  criteria {
+    metric_namespace = "Microsoft.App/containerapps"
+    metric_name      = "UsageNanoCores"
+    aggregation      = "Average"
+    operator         = "GreaterThan"
+    threshold        = 200000000
+
+    dimension {
+      name     = "podName"
+      operator = "Include"
+      values   = ["*"]
+    }
+  }
+
+  action {
+    action_group_id = azurerm_monitor_action_group.api_alerts[0].id
+  }
+
+  tags = local.common_tags
 }
