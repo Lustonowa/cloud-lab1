@@ -3,6 +3,7 @@ resource "azurerm_postgresql_flexible_server" "lab3" {
   name                = "pg-iot-lab3-${random_string.suffix.result}"
   resource_group_name = azurerm_resource_group.lab3.name
   location            = azurerm_resource_group.lab3.location
+  zone                = "1"
 
   version                = "16"
   administrator_login    = var.db_admin_login

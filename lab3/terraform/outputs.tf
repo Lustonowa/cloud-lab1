@@ -5,7 +5,7 @@ output "resource_group_name" {
 
 output "function_app_name" {
   description = "Azure Function App name"
-  value       = azurerm_linux_function_app.lab3.name
+  value       = azurerm_function_app_flex_consumption.lab3.name
 }
 
 output "service_bus_namespace" {
